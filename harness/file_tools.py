@@ -15,12 +15,21 @@ def file_tools(ws, artifacts, skills):
         return matching_names(ws, pattern)
 
     @tool
-    async def grep(query: str, pattern: str = "*", limit: int = 50) -> list[dict]:
-        """Find a case-sensitive single-line literal in visible UTF-8 files.
-        Use a filename glob like *.txt. Returns up to limit (1-100) matching lines
-        with name, 1-based line and a text excerpt of up to 240 characters.
+    async def grep(
+        query: str,
+        pattern: str = "*",
+        limit: int = 50,
+        ignore_case: bool = False,
+        context_lines: int = 0,
+    ) -> list[dict]:
+        """Find a single-line literal in UTF-8 files matching a case-sensitive glob.
+        ignore_case affects text only. Return up to limit (1-100) hits with name,
+        1-based line and text (240 chars). context_lines (0-3 per side) adds
+        deduplicated neighboring lines and is_match flags when positive.
         """
-        return await asyncio.to_thread(grep_lines, ws, query, pattern, limit)
+        return await asyncio.to_thread(
+            grep_lines, ws, query, pattern, limit, ignore_case, context_lines
+        )
 
     @tool
     async def read_file(name: str, offset: int = 0, length: int = 4000) -> str:

@@ -15,12 +15,24 @@
 |调用|结果和限制|
 |---|---|
 |`list_files(pattern="*")`|按文件名排序。模式按大小写匹配，支持 `*`、`?`、`[abc]`。不接受目录。|
-|`grep(query, pattern="*", limit=50)`|在文件名匹配的 UTF-8 文本中按大小写查单行字面量。跳过解码失败或含 NUL 的文件。每个命中行返回一次，字段为 name、从 1 开始的 line 和围绕首次匹配的 text（最多 240 字符）。limit 范围为 1 至 100，达到上限时可缩小文件范围再查。|
+|`grep(query, pattern="*", limit=50, ignore_case=False, context_lines=0)`|在文件名匹配的 UTF-8 文本中查单行字面量。跳过解码失败或含 NUL 的文件。默认区分大小写，返回 name、从 1 开始的 line 和围绕首次匹配的 text（最多 240 字符）。limit 为 1 至 100 个命中行。|
 |`read_file(name, offset=0, length=4000)`|按字符偏移读取，单页最多 8000 字符。只有此入口能按权限读取技能和 P3 私有引用。|
 |`write_file(name, content)`|以 UTF-8 创建或整文件替换，返回文件名。|
 |`edit_file(name, old_string, new_string)`|单次替换，返回文件名。old_string 必须非空且恰好出现一次，重叠匹配也算多次。new_string 为空表示删除。按 read_file 可见的换行匹配，新换行沿用附近的格式，保留替换范围外的字节。|
 
 两个写入口都通过 Workspace 临时文件和原子替换发布，上限 2,000,000 字节。检索结果过长时走 P3 回读。技能目录、归档和其他分支不在文件列表或检索范围内。
+
+## 检索示例 · Issue #2
+
+```text
+/grep-json {"query":"error","pattern":"*.log","ignore_case":true,"context_lines":1}
+```
+
+若同一文件连续三行分别是 start、ERROR 和 retry，三行的 is_match 依次为 false、true、false。ignore_case 仅影响正文，使用转义后的字面量和 Python Unicode 忽略大小写匹配，保留原文和原始位置。文件名模式仍区分大小写。
+
+context_lines 为 0 至 3，表示每侧行数。为 0 时保留原来的三个字段。开启后按文件和行号排列，重叠行只出现一次。上下文取行首 240 字符。达到全局命中上限后继续补齐同一文件的尾部上下文，遇到额外命中即停止，避免把它标成普通行。
+
+沿用 [Deep Agents b932f779](https://github.com/langchain-ai/deepagents/blob/b932f7792f3b3246bfc60166ccc7cad76aa7b153/libs/deepagents/deepagents/middleware/filesystem.py#L902) 的可选大小写和命中位置裁剪。为兼容现有行列表，按文件维护有限前文队列和后文计数，避免为每个命中复制一组上下文。最多 700 行，长回执仍由 P3 管理。工具 schema 已变化，旧检查点恢复时可能触发 configuration_changed。
 
 ## 恢复与验证
 
