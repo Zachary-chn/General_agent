@@ -1,0 +1,25 @@
+services:
+  api:
+    build: .
+    environment:
+      MODEL: ${MODEL:-offline}
+      GATEWAY: http://gateway:4000/v1
+      GATEWAY_KEY: ${GATEWAY_KEY:-}
+      CONTEXT_TOKENS: ${CONTEXT_TOKENS:-32000}
+    volumes:
+      - ./data:/app/data
+      - ./skills:/app/skills:ro
+    ports: ["127.0.0.1:8000:8000"]
+  web:
+    build: ./web
+    depends_on: [api]
+    ports: ["127.0.0.1:3000:3000"]
+  gateway:
+    profiles: [live]
+    build:
+      context: ./gateway
+    environment:
+      GATEWAY_KEY: ${GATEWAY_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      SECONDARY_KEY: ${SECONDARY_KEY:-}
+    ports: ["127.0.0.1:4000:4000"]

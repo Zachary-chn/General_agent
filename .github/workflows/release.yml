@@ -1,0 +1,89 @@
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Stable tag such as v0.1.0
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          [[ "$VERSION" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+
+  verify:
+    needs: validate
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ inputs.version }}
+      MODEL: offline
+      MEM0_TELEMETRY: 'False'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.lock
+      - name: Archive the verified commit and check the unpacked source
+        run: |
+          mkdir dist
+          archive="relay-$VERSION.zip"
+          git archive --format=zip --prefix=relay/ -o "dist/$archive" "$GITHUB_SHA"
+          (cd dist && sha256sum "$archive" > SHA256SUMS)
+          echo "$GITHUB_SHA" > dist/COMMIT
+          unzip -q "dist/$archive" -d "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/relay"
+          test -s web/package-lock.json
+          test -s CHANGELOG.md
+          python -m pip install -r requirements.lock
+          python -m pytest -q tests/test_harness_integration.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidate
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: candidate
+      - name: Publish once from the tested main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          test "$(cat COMMIT)" = "$GITHUB_SHA"
+          sha256sum --check SHA256SUMS
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          tags=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$VERSION" --jq '.[].ref')
+          if grep -Fxq "refs/tags/$VERSION" <<< "$tags"; then exit 1; fi
+          gh release create "$VERSION" "relay-$VERSION.zip" SHA256SUMS COMMIT \
+            --target "$GITHUB_SHA" --title "Relay $VERSION" --generate-notes \
+            --notes "Source commit $GITHUB_SHA. See CHANGELOG.md in the archive for scope and limitations."

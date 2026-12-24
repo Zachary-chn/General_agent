@@ -1,0 +1,305 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #292b27;
+  font:
+    14px/1.6 system-ui,
+    "Microsoft YaHei",
+    sans-serif;
+}
+button,
+textarea,
+input {
+  font: inherit;
+  color: inherit;
+}
+button,
+a,
+label {
+  cursor: pointer;
+}
+button {
+  background: none;
+  border: 0;
+  text-align: left;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button:hover,
+a:hover {
+  color: #bf4921;
+}
+main {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr) 290px;
+  height: 100dvh;
+}
+nav,
+article,
+aside {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+nav {
+  background: #f4f4ef;
+  padding: 24px 15px;
+}
+.brand {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 25px;
+  letter-spacing: -1px;
+  font-weight: 660;
+  padding: 0 9px 24px;
+}
+svg,
+.state,
+.retry {
+  color: #cd5027;
+}
+nav button,
+.hero button,
+a {
+  display: block;
+  width: 100%;
+  border-radius: 9px;
+  padding: 10px 14px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.new {
+  background: #282c27;
+  color: white;
+  text-align: center;
+  margin-bottom: 30px;
+}
+.sel,
+.hero button:hover {
+  background: #fff;
+  box-shadow: 0 1px 4px #0001;
+}
+footer {
+  margin: 15px 10px 0;
+  color: #487864;
+}
+section {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+small,
+header span,
+p {
+  color: #858780;
+  font-size: 13px;
+  font-weight: 400;
+}
+small {
+  display: block;
+  font-size: 12px;
+}
+nav small {
+  padding: 8px 14px;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 25px;
+  min-height: 68px;
+  border-bottom: 1px solid #ebece6;
+  font-weight: 600;
+  overflow: hidden;
+  gap: 10px;
+}
+header span {
+  white-space: nowrap;
+}
+.chat,
+.bottom {
+  padding: 20px max(6%, (100% - 770px)/2);
+}
+.hero {
+  margin: clamp(25px, 12vh, 155px) auto 0;
+  max-width: 490px;
+}
+.stamp {
+  display: inline-flex;
+  padding: 12px;
+  background: #fff1e8;
+  border-radius: 18px;
+}
+h1 {
+  font-size: clamp(24px, 2.3vw, 36px);
+  margin: 15px 0 6px;
+  letter-spacing: -1px;
+}
+.hero p {
+  margin: 0 0 24px;
+}
+.hero button {
+  margin: 8px 0;
+  border: 1px solid #ebece5;
+  width: fit-content;
+  max-width: 100%;
+  font-size: 13px;
+}
+.input {
+  padding: 14px;
+  border: 1px solid #d8dbd2;
+  border-radius: 18px;
+  box-shadow: 0 5px 25px #3331;
+}
+.input:focus-within {
+  border-color: #b1ae9f;
+}
+textarea {
+  resize: none;
+  width: 100%;
+  border: none;
+  outline: 0;
+  height: 70px;
+}
+.input div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+input {
+  display: none;
+}
+label {
+  font-size: 13px;
+  color: #666;
+}
+.input button {
+  color: white;
+  background: #ce542b;
+  border-radius: 10px;
+  padding: 7px 17px;
+}
+aside {
+  border-left: 1px solid #ebece6;
+  background: #fbfbf9;
+}
+aside section {
+  padding: 14px 22px;
+}
+.files {
+  flex: 0.55;
+}
+a {
+  text-decoration: none;
+  color: #386253;
+  background: #edf1ec;
+  margin-bottom: 6px;
+}
+.turn {
+  margin: 16px 0 30px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.question {
+  background: #f3f3ef;
+  border-radius: 15px 15px 2px 15px;
+  padding: 12px 18px;
+  max-width: 85%;
+  width: fit-content;
+  margin: 0 0 20px auto;
+}
+.answer {
+  margin-top: 8px;
+}
+.state {
+  font-weight: 550;
+  padding: 0;
+}
+.event {
+  position: relative;
+  border-left: 1px solid #d9dcd1;
+  padding: 0 0 17px 17px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.event:before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: 7px;
+  width: 7px;
+  height: 7px;
+  background: #ce542b;
+  border-radius: 50%;
+}
+.event p {
+  margin: 4px 0;
+}
+aside section {
+  padding-left: 27px;
+}
+[role="alert"] {
+  color: #b43116;
+}
+@media (max-width: 950px) {
+  main {
+    grid-template-columns: 175px minmax(0, 1fr) 200px;
+  }
+}
+@media (max-width: 720px) {
+  main {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+  nav {
+    padding: 10px;
+    flex-direction: row;
+    gap: 8px;
+    align-items: center;
+  }
+  .brand {
+    font-size: 18px;
+    padding: 0;
+  }
+  .brand svg {
+    width: 24px;
+  }
+  nav small,
+  footer,
+  article header span {
+    display: none;
+  }
+  nav section {
+    display: flex;
+  }
+  .new,
+  nav button {
+    margin: 0;
+    width: auto;
+    min-width: 95px;
+    padding: 7px;
+  }
+  article {
+    height: 78dvh;
+  }
+  header {
+    min-height: 46px;
+  }
+  .hero {
+    margin: 5px auto;
+  }
+  aside section {
+    max-height: 240px;
+    flex: auto;
+  }
+  .bottom {
+    padding: 10px 14px;
+  }
+}

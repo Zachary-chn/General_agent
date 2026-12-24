@@ -1,0 +1,34 @@
+{
+  "lead": "lead",
+  "summary": "reserve",
+  "groups": {
+    "lead": {
+      "deployments": [
+        {
+          "protocol": "chat/completions",
+          "tool_calling": true,
+          "max_context_tokens": 64000,
+          "max_output_tokens": 4096
+        },
+        {
+          "protocol": "chat/completions",
+          "tool_calling": true,
+          "max_context_tokens": 48000,
+          "max_output_tokens": 4096
+        }
+      ],
+      "fallbacks": ["reserve"]
+    },
+    "reserve": {
+      "deployments": [
+        {
+          "protocol": "chat/completions",
+          "tool_calling": true,
+          "max_context_tokens": 32000,
+          "max_input_tokens": 30000,
+          "max_output_tokens": 2048
+        }
+      ]
+    }
+  }
+}

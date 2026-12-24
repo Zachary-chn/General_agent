@@ -1,0 +1,6 @@
+*
+!requirements.lock
+!harness/**
+!skills/**
+!evals/*.py
+**/__pycache__

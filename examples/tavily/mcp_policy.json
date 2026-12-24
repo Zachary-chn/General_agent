@@ -1,0 +1,14 @@
+{
+  "web": {
+    "required": false,
+    "roles": {
+      "lead": ["tavily_search", "tavily_extract"]
+    },
+    "read_only": ["tavily_search", "tavily_extract"],
+    "capabilities": {
+      "web_search": "tavily_search",
+      "web_fetch": "tavily_extract"
+    },
+    "session": "call"
+  }
+}

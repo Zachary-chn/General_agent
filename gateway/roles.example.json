@@ -1,0 +1,30 @@
+[
+  {
+    "name": "general",
+    "description": "Independent analysis and writing files",
+    "prompt": "Complete the assigned work. Report conclusions and any gaps.",
+    "tools": ["read_file", "list_files", "grep", "write_file", "edit_file"],
+    "snapshot": true
+  },
+  {
+    "name": "research",
+    "description": "Read-only evidence extraction",
+    "prompt": "Extract evidence and identify its source. Never invent missing data.",
+    "tools": ["read_file", "list_files", "grep"],
+    "model": "reserve"
+  },
+  {
+    "name": "verify",
+    "description": "Read-only verification against explicit criteria",
+    "prompt": "Check claims against available evidence and report discrepancies.",
+    "tools": ["read_file", "list_files", "grep"],
+    "snapshot": true
+  },
+  {
+    "name": "operator",
+    "description": "Process explicitly selected inputs in a disposable sandbox",
+    "prompt": "Inspect inputs first. Check exit status and published files. Return the method and any gaps.",
+    "tools": ["read_file", "list_files", "grep", "write_file", "run_shell", "run_skill"],
+    "skills": true
+  }
+]

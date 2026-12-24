@@ -1,0 +1,100 @@
+name: CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  MODEL: offline
+  GATEWAY_CONFIG: ''
+  MEM0_TELEMETRY: 'False'
+  MEM0_CONFIG: ''
+  SANDBOX: ''
+  PYTHONUTF8: '1'
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: |
+          grep -Ei '^(ruff|pyyaml)==' requirements.lock > "$RUNNER_TEMP/checks.txt"
+          python -m pip install -r requirements-dev.txt -r "$RUNNER_TEMP/checks.txt"
+      - run: pre-commit run --all-files
+      - run: actionlint
+
+  offline:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.lock
+      - run: python -m pip install -r requirements.lock
+      - run: python -m pip check
+      - run: python -m pytest -q --tb=short --show-capture=no --junitxml=reports/local.xml
+      - run: python -m evals.run
+      - run: python -m evals.delegation
+      - name: Verify controls and summarize
+        if: always()
+        run: python scripts/report.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: summary-${{ matrix.os }}
+          path: reports/summary.json
+          retention-days: 14
+          if-no-files-found: error
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  gate:
+    name: Harness gate
+    if: always()
+    needs: [quality, offline, web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Require every dependency to succeed
+        env:
+          QUALITY: ${{ needs.quality.result }}
+          OFFLINE: ${{ needs.offline.result }}
+          WEB: ${{ needs.web.result }}
+        run: test "$QUALITY/$OFFLINE/$WEB" = success/success/success
