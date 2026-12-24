@@ -83,7 +83,13 @@ async def test_selected_files_to_private_evidence_and_targeted_report(tmp_path):
             if not last:
                 return reply(tool="read_file", name="/skills/data-analysis/SKILL.md")
             if last.name == "read_file":
-                return reply(tool="grep", query="TBD", pattern="*.md")
+                return reply(
+                    tool="grep",
+                    query="tbd",
+                    pattern="*.md",
+                    ignore_case=True,
+                    context_lines=1,
+                )
             if last.name == "grep":
                 return reply(
                     tool="delegate",
@@ -139,7 +145,15 @@ async def test_selected_files_to_private_evidence_and_targeted_report(tmp_path):
     assert "data-analysis" in lead[0][0] and "deep-research" not in lead[0][0]
     assert "先看输入，再决定怎么算" not in lead[0][0]
     assert "先看输入，再决定怎么算" in lead[1][1]
-    assert "report.md" in lead[2][1]
+    assert json.loads(lead[2][1]) == [
+        {"name": "report.md", "line": 1, "text": "New: TBD", "is_match": True},
+        {
+            "name": "report.md",
+            "line": 2,
+            "text": "Unverified externally.",
+            "is_match": False,
+        },
+    ]
     assert "run_shell" in worker[0][0]
     assert not any(
         name in worker[0][0]

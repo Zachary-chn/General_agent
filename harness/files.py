@@ -1,6 +1,7 @@
 import hashlib
 import os
 import re
+from collections import deque
 from contextlib import contextmanager
 from contextvars import ContextVar
 from fnmatch import fnmatchcase
@@ -73,10 +74,14 @@ def matching_names(ws, pattern="*"):
     return [name for name in ws.names() if fnmatchcase(name, pattern)]
 
 
-def grep_lines(ws, query, pattern="*", limit=50):
+def grep_lines(ws, query, pattern="*", limit=50, ignore_case=False, context_lines=0):
     if not query or "\r" in query or "\n" in query or not 1 <= limit <= 100:
         raise ValueError("请提供非空单行文本，limit 为 1 至 100")
-    hits = []
+    if not 0 <= context_lines <= 3:
+        raise ValueError("context_lines 为 0 至 3")
+    matcher = re.compile(re.escape(query), re.IGNORECASE) if ignore_case else None
+    rows = []
+    remaining = limit
     for name in matching_names(ws, pattern):
         data = ws.path(name).read_bytes()
         if b"\0" in data:
@@ -85,21 +90,51 @@ def grep_lines(ws, query, pattern="*", limit=50):
             text = data.decode("utf8")
         except UnicodeDecodeError:
             continue
-        if query not in text:
+        if not matcher and query not in text:
             continue
+        # Only queue lines not already emitted by a preceding match.
+        before = deque(maxlen=context_lines)
+        after = 0
         for number, line in enumerate(StringIO(text, newline=None), 1):
-            position = line.find(query)
-            if position < 0:
-                continue
+            if matcher:
+                match = matcher.search(line)
+                position = match.start() if match else -1
+            else:
+                position = line.find(query)
             line = line.removesuffix("\n")
+            if position < 0:
+                if context_lines:
+                    context = {
+                        "name": name,
+                        "line": number,
+                        "text": line[:_SNIPPET],
+                        "is_match": False,
+                    }
+                    if after:
+                        rows.append(context)
+                        after -= 1
+                        if not after and not remaining:
+                            return rows
+                    else:
+                        before.append(context)
+                continue
+            if not remaining:
+                return rows
             center = position + len(query) // 2
             start = max(0, min(center - _SNIPPET // 2, len(line) - _SNIPPET))
-            hits.append(
-                {"name": name, "line": number, "text": line[start : start + _SNIPPET]}
-            )
-            if len(hits) == limit:
-                return hits
-    return hits
+            hit = {"name": name, "line": number, "text": line[start : start + _SNIPPET]}
+            if context_lines:
+                rows.extend(before)
+                before.clear()
+                hit["is_match"] = True
+                after = context_lines
+            rows.append(hit)
+            remaining -= 1
+            if not remaining and not after:
+                return rows
+        if not remaining:
+            break
+    return rows
 
 
 def _lf(text):

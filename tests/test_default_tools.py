@@ -22,6 +22,59 @@ def tools_for(ws):
 
 
 @pytest.mark.asyncio
+async def test_grep_context_across_overlaps_and_files(tmp_path):
+    ws = Workspace(tmp_path / "files", tmp_path / "skills")
+    ws.write("a.txt", b"zero\r\nA.B\r\naxb\r\na.b\r\nA.B\r\nend")
+    ws.write("b.txt", b"start\nA.b")
+    ws.write("other.TXT", b"A.B")
+    grep = tools_for(ws)["grep"]
+    args = {"query": "a.b", "pattern": "*.txt"}
+    assert await grep.ainvoke(args) == [{"name": "a.txt", "line": 4, "text": "a.b"}]
+    args.update(ignore_case=True, context_lines=1)
+    rows = await grep.ainvoke(args)
+    assert [(r["name"], r["line"]) for r in rows] == [
+        *(("a.txt", i) for i in range(1, 7)),
+        ("b.txt", 1),
+        ("b.txt", 2),
+    ]
+    assert [r["is_match"] for r in rows] == [
+        False,
+        True,
+        False,
+        True,
+        True,
+        False,
+        False,
+        True,
+    ]
+    assert [r["text"] for r in rows] == [
+        "zero",
+        "A.B",
+        "axb",
+        "a.b",
+        "A.B",
+        "end",
+        "start",
+        "A.b",
+    ]
+    assert await grep.ainvoke({**args, "limit": 1}) == rows[:3]
+    assert await grep.ainvoke({**args, "limit": 2}) == rows[:4]
+
+
+@pytest.mark.asyncio
+async def test_grep_context_bounds(tmp_path):
+    ws = Workspace(tmp_path / "files", tmp_path / "skills")
+    ws.write("one", ("界" * 300 + "É\n\n" + "x" * 260 + "\nend\noutside").encode())
+    grep = tools_for(ws)["grep"]
+    args = {"query": "é", "ignore_case": True}
+    rows = await grep.ainvoke({**args, "context_lines": 3})
+    assert [r["text"] for r in rows] == ["界" * 239 + "É", "", "x" * 240, "end"]
+    for n in (-1, 4):
+        with pytest.raises(ValueError, match="context_lines"):
+            await grep.ainvoke({**args, "context_lines": n})
+
+
+@pytest.mark.asyncio
 async def test_flat_glob_and_literal_grep(tmp_path):
     ws = Workspace(tmp_path / "files", tmp_path / "skills")
     ws.write("a.txt", ("a1b\r\n" + "长" * 300 + "a.b\r\na.b").encode())
